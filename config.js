@@ -239,6 +239,37 @@ window.PORTFOLIO_CONFIG = {
   },
 
   // --------------------------------------------------------------------------
+  // 5. BRAND I'VE MANAGED
+  // --------------------------------------------------------------------------
+  managedBrandsSection: {
+    title: "Brand I've Managed",
+    items: [
+      {
+        brand: "Goprep Ai",
+        niche: "Ai English Tutor",
+        badgeText: "G",
+        badgeBg: "#FF4500",
+        badgeColor: "#FFFFFF",
+        logo: "assets/brands/goprep.jpg",
+        metricsSummary: [
+          "11.5K Views in 3 Days,",
+          "4.9K Engaged Views,",
+          "46.4% Stayed to Watch"
+        ],
+        analyticsImage: "analitic-viewers.jpg",
+        analyticsAlt: "Channel insights analytics showing 11.5K views and 4.9K engaged views",
+        fitTitle: "What makes me fit in this role?",
+        fitPoints: [
+          "Make a proven viral scripts & formats",
+          "Real advice for a better content quality",
+          "Ensuring that every video has a good conversion value",
+          "Available 24 hours a day"
+        ]
+      }
+    ]
+  },
+
+  // --------------------------------------------------------------------------
   // 6. PROCESS & CONTACT SECTION ("Process" & "Let's work!")
   // --------------------------------------------------------------------------
   processSection: {

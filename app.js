@@ -561,6 +561,133 @@
   });
 
   /* ------------------------------------------------------------------------
+     5. RENDER BRAND I'VE MANAGED
+     ------------------------------------------------------------------------ */
+  const managedCfg = cfg.managedBrandsSection;
+  const managedSection = document.getElementById("managed-brands");
+  if (managedCfg && managedSection) {
+    document.getElementById("managed-title").textContent = managedCfg.title;
+    const managedList = document.getElementById("managed-list");
+
+    function openAnalyticsLightbox(src, alt) {
+      let lb = document.getElementById("analytics-lightbox");
+      if (!lb) {
+        lb = document.createElement("div");
+        lb.id = "analytics-lightbox";
+        lb.className = "analytics-lightbox";
+        lb.setAttribute("role", "dialog");
+        lb.setAttribute("aria-modal", "true");
+        lb.innerHTML = `
+          <button type="button" class="analytics-lightbox-close" aria-label="Close preview">&times;</button>
+          <img class="analytics-lightbox-img" alt="" />
+        `;
+        lb.addEventListener("click", (e) => {
+          if (e.target === lb || e.target.classList.contains("analytics-lightbox-close")) {
+            lb.classList.remove("is-open");
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && lb.classList.contains("is-open")) {
+            lb.classList.remove("is-open");
+          }
+        });
+        document.body.appendChild(lb);
+      }
+      const lbImg = lb.querySelector(".analytics-lightbox-img");
+      lbImg.src = src;
+      lbImg.alt = alt || "Analytics preview";
+      lb.classList.add("is-open");
+    }
+
+    managedCfg.items.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "managed-card";
+
+      const left = document.createElement("div");
+      left.className = "managed-left";
+
+      const brandRow = document.createElement("div");
+      brandRow.className = "managed-brand-row";
+
+      const iconBox = document.createElement("div");
+      iconBox.className = "managed-brand-icon";
+      iconBox.style.background = item.badgeBg || "#ffffff";
+      iconBox.style.color = item.badgeColor || "#111111";
+
+      const fallbackSpan = document.createElement("span");
+      fallbackSpan.className = "managed-brand-fallback";
+      fallbackSpan.textContent = item.badgeText || (item.brand ? item.brand.slice(0, 2) : "BR");
+      iconBox.appendChild(fallbackSpan);
+
+      if (item.logo) {
+        const logoImg = document.createElement("img");
+        logoImg.src = encodeURI(item.logo);
+        logoImg.alt = `${item.brand} logo`;
+        logoImg.addEventListener("error", () => logoImg.remove());
+        iconBox.appendChild(logoImg);
+      }
+
+      const brandInfo = document.createElement("div");
+      brandInfo.className = "managed-brand-info";
+      brandInfo.innerHTML = `
+        <h3 class="managed-brand-name">${escapeHtml(item.brand)}</h3>
+        <p class="managed-brand-niche">${escapeHtml(item.niche)}</p>
+      `;
+
+      const summary = document.createElement("div");
+      summary.className = "managed-metrics-summary";
+      summary.innerHTML = (item.metricsSummary || [])
+        .map((line) => `<span>${escapeHtml(line)}</span>`)
+        .join("");
+
+      brandRow.appendChild(iconBox);
+      brandRow.appendChild(brandInfo);
+      if (item.metricsSummary && item.metricsSummary.length > 0) {
+        brandRow.appendChild(summary);
+      }
+      left.appendChild(brandRow);
+
+      if (item.analyticsImage) {
+        const imgBtn = document.createElement("button");
+        imgBtn.type = "button";
+        imgBtn.className = "managed-analytics-btn";
+        imgBtn.setAttribute("aria-label", `Perbesar analitik ${item.brand}`);
+
+        const img = document.createElement("img");
+        img.className = "managed-analytics-img";
+        img.src = encodeURI(item.analyticsImage);
+        img.alt = item.analyticsAlt || `${item.brand} analytics`;
+        img.loading = "lazy";
+        img.decoding = "async";
+
+        const zoomHint = document.createElement("span");
+        zoomHint.className = "managed-zoom-hint";
+        zoomHint.textContent = "Click to zoom";
+
+        imgBtn.appendChild(img);
+        imgBtn.appendChild(zoomHint);
+        imgBtn.addEventListener("click", () => {
+          openAnalyticsLightbox(img.src, img.alt);
+        });
+        left.appendChild(imgBtn);
+      }
+
+      const right = document.createElement("div");
+      right.className = "managed-right";
+      right.innerHTML = `
+        <h3 class="managed-fit-title">${escapeHtml(item.fitTitle || "What makes me fit in this role?")}</h3>
+        <ol class="managed-fit-list">
+          ${(item.fitPoints || []).map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}
+        </ol>
+      `;
+
+      card.appendChild(left);
+      card.appendChild(right);
+      managedList.appendChild(card);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      6. RENDER PROCESS & CONTACT
      ------------------------------------------------------------------------ */
   document.getElementById("process-title").textContent = cfg.processSection.title;
