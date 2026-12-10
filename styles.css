@@ -508,6 +508,26 @@ button {
   pointer-events: none;
 }
 
+.is-loading .play-overlay-btn {
+  background: rgba(15, 15, 15, 0.85);
+}
+
+.is-loading .play-overlay-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  animation: phoneSpin 0.75s linear infinite;
+}
+
+@keyframes phoneSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .video-controls-bar {
   position: absolute;
   bottom: 8px;

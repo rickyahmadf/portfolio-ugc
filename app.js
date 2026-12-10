@@ -134,10 +134,13 @@
 
   function pauseAllVideos(exceptVideo) {
     document.querySelectorAll("video.phone-video").forEach((v) => {
-      if (v !== exceptVideo && !v.paused) {
-        v.pause();
+      if (v !== exceptVideo) {
+        if (!v.paused) v.pause();
         const screen = v.closest(".iphone-screen, .phone-screen");
-        if (screen) screen.classList.remove("is-playing");
+        if (screen) {
+          screen.classList.remove("is-playing");
+          screen.classList.remove("is-loading");
+        }
       }
     });
   }
@@ -145,6 +148,7 @@
   /**
    * Builds an interactive 9:16 video player inside a phone screen
    * with automatic fallback if poster/video files haven't been added yet.
+   * Defers downloading the video until the user clicks Play when a poster exists.
    */
   function createPhonePlayer({
     videoSrc,
@@ -186,45 +190,77 @@
     // Optional Poster image (skip if empty or mistakenly set to a video file)
     const isVideoFile = (p) => /\.(mp4|mov|webm|m4v)(\?.*)?$/i.test(p || "");
     const validPosterSrc = posterSrc && !isVideoFile(posterSrc) ? posterSrc : "";
+    const encodedVideoSrc = videoSrc ? encodeURI(videoSrc) : "";
 
     let posterEl = null;
     if (validPosterSrc) {
       posterEl = document.createElement("img");
       posterEl.className = "phone-poster";
       posterEl.alt = hookPreview || "Video preview";
+      posterEl.loading = "lazy";
+      posterEl.decoding = "async";
       posterEl.src = encodeURI(validPosterSrc);
       posterEl.addEventListener("error", () => {
         posterEl.remove();
-        if (videoEl.preload !== "auto") {
-          videoEl.preload = "auto";
+        if (encodedVideoSrc && !srcAttached) {
+          srcAttached = true;
+          videoEl.preload = "metadata";
+          videoEl.src = `${encodedVideoSrc}#t=0.05`;
         }
       });
       wrapper.appendChild(posterEl);
     }
 
-    // Video element
+    // Video element (lazy-loaded on Play when a poster is available)
     const videoEl = document.createElement("video");
     videoEl.className = "phone-video";
     videoEl.playsInline = true;
-    videoEl.preload = validPosterSrc ? "metadata" : "auto";
+    videoEl.preload = validPosterSrc ? "none" : "metadata";
     videoEl.loop = true;
     videoEl.style.opacity = "0"; // revealed once video data loads or plays
-    if (videoSrc) {
-      const encoded = encodeURI(videoSrc);
-      videoEl.src = validPosterSrc ? encoded : `${encoded}#t=0.05`;
+
+    let srcAttached = false;
+    let videoAvailable = false;
+    let loadFailed = false;
+
+    if (encodedVideoSrc && !validPosterSrc) {
+      srcAttached = true;
+      videoEl.src = `${encodedVideoSrc}#t=0.05`;
     }
 
-    let videoAvailable = false;
+    function getScreen() {
+      return wrapper.closest(".iphone-screen, .phone-screen");
+    }
+
     videoEl.addEventListener("loadedmetadata", () => {
       videoAvailable = true;
+      loadFailed = false;
     });
     videoEl.addEventListener("loadeddata", () => {
       videoAvailable = true;
+      loadFailed = false;
       videoEl.style.opacity = "1";
+      const screen = getScreen();
+      if (screen) screen.classList.remove("is-loading");
+    });
+    videoEl.addEventListener("playing", () => {
+      const screen = getScreen();
+      if (screen) screen.classList.remove("is-loading");
+    });
+    videoEl.addEventListener("waiting", () => {
+      const screen = getScreen();
+      if (screen && !videoEl.paused) screen.classList.add("is-loading");
     });
     videoEl.addEventListener("error", () => {
       videoAvailable = false;
+      loadFailed = true;
       videoEl.style.opacity = "0";
+      const screen = getScreen();
+      if (screen) {
+        screen.classList.remove("is-loading");
+        screen.classList.remove("is-playing");
+      }
+      if (posterEl && posterEl.parentNode) posterEl.style.display = "";
     });
     wrapper.appendChild(videoEl);
 
@@ -257,23 +293,42 @@
     wrapper.appendChild(controls);
 
     function togglePlay() {
-      if (!videoAvailable) {
+      if (!encodedVideoSrc || loadFailed) {
         showToast(`Belum ada file video. Masukkan file ke: ${videoSrc}`);
         return;
       }
-      const screen = wrapper.closest(".iphone-screen, .phone-screen");
+      const screen = getScreen();
       if (videoEl.paused) {
         pauseAllVideos(videoEl);
-        videoEl.style.opacity = "1";
-        if (posterEl && posterEl.parentNode) posterEl.style.display = "none";
+        if (!srcAttached) {
+          srcAttached = true;
+          videoEl.preload = "auto";
+          videoEl.src = encodedVideoSrc;
+        }
+        if (screen && !videoAvailable) {
+          screen.classList.add("is-loading");
+        }
         videoEl.play().then(() => {
-          if (screen) screen.classList.add("is-playing");
+          videoEl.style.opacity = "1";
+          if (posterEl && posterEl.parentNode) posterEl.style.display = "none";
+          if (screen) {
+            screen.classList.remove("is-loading");
+            screen.classList.add("is-playing");
+          }
         }).catch(() => {
-          showToast("Klik sekali lagi untuk memutar video.");
+          if (screen) screen.classList.remove("is-loading");
+          if (loadFailed) {
+            showToast(`Video tidak ditemukan di: ${videoSrc}`);
+          } else {
+            showToast("Klik sekali lagi untuk memutar video.");
+          }
         });
       } else {
         videoEl.pause();
-        if (screen) screen.classList.remove("is-playing");
+        if (screen) {
+          screen.classList.remove("is-playing");
+          screen.classList.remove("is-loading");
+        }
       }
     }
 
@@ -281,6 +336,14 @@
       e.stopPropagation();
       togglePlay();
     });
+
+    if (posterEl) {
+      posterEl.style.cursor = "pointer";
+      posterEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        togglePlay();
+      });
+    }
 
     videoEl.addEventListener("click", () => {
       if (videoAvailable && !videoEl.paused) {
